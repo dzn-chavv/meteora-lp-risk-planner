@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteora LP Risk Planner</title>
+<style>
+  :root{
+    --bg:#fafafa; --surface:#fff; --ink:#171717; --muted:#737373; --faint:#a3a3a3;
+    --line:#e5e5e5; --hover:#f5f5f5; --accent:#171717;
+    --pos:#16a34a; --neg:#dc2626; --warn:#b45309; --warn-bg:#fffbeb; --warn-line:#fde68a;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:var(--bg);color:var(--ink);
+       font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  main{max-width:880px;margin:0 auto;padding:48px 20px 64px}
+  h1{font-size:28px;font-weight:650;letter-spacing:-.02em;margin:0}
+  h2{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+  h3{font-size:14px;font-weight:600;margin:28px 0 4px}
+  .sub{color:var(--muted);margin:6px 0 0;max-width:560px}
+  .badge{display:inline-block;font-size:11px;font-weight:550;color:var(--muted);
+         border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface);
+         vertical-align:middle;margin-left:8px;white-space:nowrap}
+  .note{color:var(--muted);font-size:13px;margin:16px 0 0;max-width:640px}
+  .note strong{color:var(--ink);font-weight:600}
+  section{margin-top:44px}
+  .section-sub{color:var(--muted);font-size:13.5px;margin:0 0 16px;max-width:620px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .toolbar input[type=search]{flex:1 1 260px}
+  input,select,button{font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);outline:none}
+  input:focus,select:focus{border-color:#a3a3a3}
+  input::placeholder{color:var(--faint)}
+  button{cursor:pointer;font-weight:550;transition:background .12s}
+  button:hover{background:var(--hover)}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent);padding:9px 18px}
+  button.primary:hover{background:#262626}
+  .sort-label{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  .meta{color:var(--faint);font-size:12px;margin:12px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:12px}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:620px}
+  th{font-size:11px;font-weight:550;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);
+     text-align:right;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:13px 16px;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
+  th:first-child,td:first-child{text-align:left}
+  tr[data-address]{cursor:pointer;transition:background .1s}
+  tr[data-address]:hover{background:var(--hover)}
+  .pair{font-weight:600}
+  .dex{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px;background:var(--bg)}
+  .pos{color:var(--pos)} .neg{color:var(--neg)}
+  .missing{color:var(--faint);font-style:italic}
+  .empty{color:var(--muted);text-align:left!important;padding:20px 16px!important;white-space:normal!important}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line)}
+  .metric{background:var(--surface);padding:16px}
+  .metric .label{font-size:11px;font-weight:550;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .metric .value{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .detail-rows{padding:6px 16px 12px}
+  .detail-rows .row{display:flex;justify-content:space-between;gap:24px;padding:9px 0;border-bottom:1px solid #f0f0f0;font-size:13.5px}
+  .detail-rows .row:last-child{border-bottom:none}
+  .detail-rows .k{color:var(--muted);flex:none}
+  .detail-rows .v{text-align:right;word-break:break-all}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+  .grid label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+  .grid input{width:100%}
+  .sim-card{padding:20px}
+  .sim-actions{margin-top:18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .sim-actions .meta{margin:0;white-space:normal}
+  .warn-note{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;
+             padding:12px 16px;font-size:13.5px;color:#78350f;margin:16px 0 0}
+  .warn-note strong{font-weight:650}
+  .flag{font-size:11px;font-weight:550;color:var(--warn);border:1px solid var(--warn-line);
+        background:var(--warn-bg);border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap}
+  .sim-table th,.sim-table td{padding:12px}
+  .model{color:var(--muted);font-size:13px;margin-top:16px;max-width:680px}
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--faint);font-size:12.5px}
+  @media (max-width:640px){
+    main{padding:32px 14px 48px}
+    h1{font-size:24px}
+    .badge{display:inline-block;margin:8px 0 0}
+    th,td{padding:11px 12px}
+    .detail-rows .row{flex-direction:column;gap:2px}
+    .detail-rows .v{text-align:left}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Meteora LP Risk Planner<span class="badge">Planning tool · no wallet</span></h1>
+    <p class="sub">Compare estimated LP fees against impermanent loss for Meteora pools on
+       Solana, using CoinGecko pool data, before any capital is committed.</p>
+    <p class="note"><strong>Honest risk label:</strong> not a profit promise, not a guaranteed
+       APY. The pool fee percentage came back empty from the CoinGecko API for the Meteora
+       pools checked, so the simulator fee tier is a <em>user-chosen scenario assumption</em>,
+       never an API value. No wallet is connected and no transaction is sent.</p>
+  </header>
+
+  <section>
+    <h2>Meteora pools on Solana</h2>
+    <p class="section-sub">Click a pool to see its detail and load it into the simulator.</p>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search pair or address" aria-label="Search pools">
+      <label class="sort-label">Sort
+        <select id="sort">
+          <option value="volume">24h volume</option>
+          <option value="reserve">Reserve</option>
+          <option value="change">24h price change</option>
+        </select>
+      </label>
+      <button id="refresh">Refresh</button>
+    </div>
+    <p class="meta" id="pools-meta">Loading…</p>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>Pair</th><th>DEX</th><th>Reserve</th><th>24h volume</th>
+        <th>24h change</th><th>Created</th></tr></thead>
+        <tbody id="pools"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="detail-section" hidden>
+    <h2 id="detail-title">Pool detail</h2>
+    <p class="meta" id="detail-meta"></p>
+    <div id="detail"></div>
+    <h3>Daily price history</h3>
+    <p class="section-sub">OHLCV as returned by CoinGecko.</p>
+    <p class="meta" id="ohlcv-meta"></p>
+    <div id="ohlcv"></div>
+  </section>
+
+  <section>
+    <h2>Fee vs impermanent loss simulator</h2>
+    <p class="section-sub">Reserve and 24h volume are copied from the pool you click, or type
+       your own scenario values. The fee tier is <strong>chosen by you and labelled as an
+       assumption</strong>, because the API fee field came back empty for the Meteora pools
+       checked. Nothing here is a profit promise.</p>
+    <div class="card sim-card">
+      <div class="grid">
+        <label>Capital (USD)<input id="sim-capital" type="number" min="1" step="any" value="1000"></label>
+        <label>Duration (days)<input id="sim-days" type="number" min="1" step="any" value="30"></label>
+        <label>Fee tier scenario, your assumption (%)
+          <input id="sim-fee" type="number" min="0" step="any" value="0.25"></label>
+        <label>Pool reserve (USD, from selected pool)
+          <input id="sim-reserve" type="number" min="1" step="any" placeholder="select a pool"></label>
+        <label>Pool 24h volume (USD, from selected pool)
+          <input id="sim-volume" type="number" min="0" step="any" placeholder="select a pool"></label>
+        <label>Planned range width (± % from entry)
+          <input id="sim-range" type="number" min="1" step="any" value="20"></label>
+      </div>
+      <div class="sim-actions">
+        <button id="sim-run" class="primary">Run simulator</button>
+        <p class="meta" id="sim-meta">No simulator result yet. Select a pool first, or enter reserve and volume yourself.</p>
+      </div>
+    </div>
+    <div id="sim-output"></div>
+    <p class="model">Model, stated plainly: your share is capital divided by reserve plus capital.
+       Estimated fees are 24h volume times your fee tier assumption times your share times days,
+       which assumes volume stays flat, and it will not. Impermanent loss uses the full range
+       constant product formula, IL = 2√r ÷ (1 + r) − 1, where r is the price ratio versus entry.
+       A concentrated DLMM position can lose more than this baseline and earns no fees while
+       price sits outside your range, so scenarios beyond your planned range are flagged.
+       Net versus holding is estimated fees plus impermanent loss, before gas and swap costs.</p>
+  </section>
+
+  <footer>Pool data by CoinGecko. Missing values are shown as missing, never filled in.</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let pools = [];
+const num = v => (v === null || v === undefined || v === "") ? null : Number(v);
+const fmtUsd = v => num(v) === null ? '<span class="missing">missing</span>'
+  : (num(v) < 0 ? "-$" : "$") + (Math.abs(num(v)) > 0 && Math.abs(num(v)) < 0.01
+      ? Math.abs(num(v)).toPrecision(4)
+      : Math.abs(num(v)).toLocaleString("en-US", {maximumFractionDigits: 2}));
+const fmtPrice = v => num(v) === null ? '<span class="missing">missing</span>'
+  : Math.abs(num(v)) < 0.01 ? num(v).toPrecision(4)
+  : num(v).toLocaleString("en-US", {maximumFractionDigits: 6});
+const fmtPct = v => num(v) === null ? '<span class="missing">missing</span>'
+  : num(v).toFixed(2) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Provenance stays traceable: short label on screen, full endpoint in the tooltip. */
+function setMeta(id, body) {
+  const el = $(id), full = `Source: ${body.source} · Fetched at: ${body.fetched_at}`;
+  const short = String(body.source || "").replace(/^CoinGecko\s+/, "CoinGecko · ")
+    .replace(/\?.*$/, "")
+    .replace(/\/pools\/([1-9A-HJ-NP-Za-km-z]{32,44})/, (m, a) => `/pools/${a.slice(0, 4)}…${a.slice(-4)}`);
+  el.textContent = `${short} · fetched ${body.fetched_at}`;
+  el.title = full;
+}
+
+function renderPools() {
+  const q = $("search").value.toLowerCase();
+  const key = {volume: p => num(p.attributes.volume_usd?.h24) ?? -1,
+               reserve: p => num(p.attributes.reserve_in_usd) ?? -1,
+               change: p => num(p.attributes.price_change_percentage?.h24) ?? -Infinity}[$("sort").value];
+  $("pools").innerHTML = pools
+    .filter(p => (p.attributes.name + " " + p.attributes.address).toLowerCase().includes(q))
+    .sort((a, b) => key(b) - key(a))
+    .map(p => { const a = p.attributes, ch = num(a.price_change_percentage?.h24);
+      return `<tr data-address="${esc(a.address)}">
+      <td class="pair">${esc(a.name)}</td>
+      <td><span class="dex">${esc(p.relationships?.dex?.data?.id ?? "missing")}</span></td>
+      <td>${fmtUsd(a.reserve_in_usd)}</td><td>${fmtUsd(a.volume_usd?.h24)}</td>
+      <td class="${ch === null ? "" : ch >= 0 ? "pos" : "neg"}">${ch === null ? fmtPct(ch) : (ch > 0 ? "+" : "") + fmtPct(ch)}</td>
+      <td>${a.pool_created_at ? esc(a.pool_created_at.slice(0,10)) : '<span class="missing">missing</span>'}</td></tr>`; })
+    .join("") || '<tr><td class="empty" colspan="6">No pools match. Nothing was invented to fill this list.</td></tr>';
+  document.querySelectorAll("tr[data-address]").forEach(row =>
+    row.addEventListener("click", () => loadDetail(row.dataset.address)));
+}
+
+async function loadPools() {
+  $("pools-meta").textContent = "Loading from CoinGecko…";
+  try {
+    const res = await fetch("/api/pools"); const body = await res.json();
+    setMeta("pools-meta", body);
+    if (!res.ok) { pools = []; $("pools").innerHTML =
+      `<tr><td class="empty" colspan="6">${esc(body.error || "API error")}</td></tr>`; return; }
+    pools = body.data.data || []; renderPools();
+  } catch (e) {
+    $("pools-meta").textContent = "Could not reach the local server. No data was invented.";
+  }
+}
+
+async function loadDetail(address) {
+  $("detail-section").hidden = false;
+  $("detail").textContent = "Loading…"; $("ohlcv").textContent = "";
+  const [dRes, oRes] = await Promise.all([
+    fetch(`/api/pool/${address}`), fetch(`/api/pool/${address}/ohlcv`)]);
+  const d = await dRes.json(), o = await oRes.json();
+  setMeta("detail-meta", d);
+  setMeta("ohlcv-meta", o);
+  if (!dRes.ok) { $("detail").textContent = d.error || "API error"; return; }
+  const a = d.data.data.attributes, tx = a.transactions?.h24 || {};
+  $("detail-title").textContent = a.name;
+  if (num(a.reserve_in_usd) !== null) $("sim-reserve").value = num(a.reserve_in_usd);
+  if (num(a.volume_usd?.h24) !== null) $("sim-volume").value = num(a.volume_usd.h24);
+  $("sim-meta").textContent =
+    `Reserve and 24h volume copied from ${a.name} (CoinGecko, fetched ${d.fetched_at}). ` +
+    "Fee tier below is still your assumption, not an API value.";
+  const metric = (label, value) =>
+    `<div class="metric"><div class="label">${label}</div><div class="value">${value}</div></div>`;
+  $("detail").innerHTML = `<div class="card">
+    <div class="metrics">
+      ${metric("Base token price", fmtUsd(a.base_token_price_usd))}
+      ${metric("Reserve", fmtUsd(a.reserve_in_usd))}
+      ${metric("24h volume", fmtUsd(a.volume_usd?.h24))}
+      ${metric("FDV", fmtUsd(a.fdv_usd))}
+    </div>
+    <div class="detail-rows">
+      <div class="row"><span class="k">Pool address (Solana)</span><span class="v"><code>${esc(a.address)}</code></span></div>
+      <div class="row"><span class="k">24h transactions</span><span class="v">${tx.buys ?? "missing"} buys / ${tx.sells ?? "missing"} sells</span></div>
+      <div class="row"><span class="k">Pool created</span><span class="v">${a.pool_created_at ? esc(a.pool_created_at) : '<span class="missing">missing</span>'}</span></div>
+      <div class="row"><span class="k">Pool fee percentage (API)</span><span class="v">${a.pool_fee_percentage == null
+        ? '<span class="missing">missing in API response — simulator fee tier is a user assumption</span>'
+        : fmtPct(a.pool_fee_percentage)}</span></div>
+    </div></div>`;
+  const rows = oRes.ok ? (o.data.data?.attributes?.ohlcv_list || []) : [];
+  $("ohlcv").innerHTML = rows.length ? `<div class="card table-wrap"><table><thead><tr><th>Day (UTC)</th><th>Open</th>
+    <th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr></thead><tbody>${
+    rows.map(r => `<tr><td>${new Date(r[0]*1000).toISOString().slice(0,10)}</td>
+      <td>${fmtPrice(r[1])}</td><td>${fmtPrice(r[2])}</td><td>${fmtPrice(r[3])}</td><td>${fmtPrice(r[4])}</td><td>${fmtUsd(r[5])}</td></tr>`).join("")
+    }</tbody></table></div>` : esc(o.error || "No OHLCV rows returned. Shown as empty, not filled in.");
+}
+
+function runSimulator() {
+  const capital = num($("sim-capital").value), days = num($("sim-days").value),
+        feeTier = num($("sim-fee").value), reserve = num($("sim-reserve").value),
+        volume = num($("sim-volume").value), range = num($("sim-range").value);
+  const bad = [[capital, "capital"], [days, "duration"], [feeTier, "fee tier"],
+               [reserve, "pool reserve"], [volume, "24h volume"], [range, "range width"]]
+    .filter(([v]) => v === null || v < 0).map(([, name]) => name);
+  if (bad.length || capital === 0 || days === 0 || reserve === 0) {
+    $("sim-output").innerHTML = "";
+    $("sim-meta").textContent = "Cannot run yet: missing or invalid " +
+      (bad.join(", ") || "capital, duration, or reserve") +
+      ". Shown as missing, never filled in for you.";
+    return;
+  }
+  const share = capital / (reserve + capital);
+  const dailyFees = volume * (feeTier / 100) * share;
+  const totalFees = dailyFees * days;
+  const moves = [-75, -50, -25, -10, 0, 10, 25, 50, 100];
+  const rows = moves.map(move => {
+    const r = 1 + move / 100;
+    const ilPct = (2 * Math.sqrt(r) / (1 + r) - 1) * 100;
+    const ilUsd = capital * (Math.sqrt(r) - (1 + r) / 2);
+    const net = totalFees + ilUsd;
+    const breakEvenDays = dailyFees > 0 ? Math.abs(ilUsd) / dailyFees : null;
+    const out = Math.abs(move) > range;
+    return `<tr><td>${move > 0 ? "+" : ""}${move}%${out
+      ? '<span class="flag">outside ±' + range + '% range</span>' : ""}</td>
+      <td>${ilPct.toFixed(2)}%</td><td class="neg">${fmtUsd(ilUsd)}</td>
+      <td>${fmtUsd(totalFees)}</td>
+      <td class="${net >= 0 ? "pos" : "neg"}">${fmtUsd(net)}</td>
+      <td>${breakEvenDays === null ? '<span class="missing">never at this fee assumption</span>'
+        : breakEvenDays.toFixed(1) + " days"}</td></tr>`;
+  }).join("");
+  $("sim-meta").textContent =
+    `Scenario, not a promise: share ${(share * 100).toFixed(4)}% of the pool, ` +
+    `estimated fees ${fmtUsd(dailyFees).replace(/<[^>]+>/g, "")} per day if 24h volume ` +
+    `stays flat. Fee tier ${feeTier}% is your assumption.`;
+  const spike = volume / reserve > 10 || totalFees > capital;
+  $("sim-output").innerHTML = (spike ? `<p class="warn-note"><strong>Volume spike warning:</strong>
+    24h volume is ${(volume / reserve).toFixed(1)}x the reserve, so the fee estimate looks
+    unrealistically large. Spikes fade. Treat these fee numbers as a best case that will
+    almost certainly not hold for ${days} days.</p>` : "") +
+    `<div class="card table-wrap"><table class="sim-table"><thead><tr><th>Price move</th>
+    <th>IL %</th><th>IL (USD)</th><th>Fees, ${days} days</th>
+    <th>Net vs holding</th><th>Days to cover IL</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <p class="warn-note"><strong>Read the bad rows first.</strong> If price moves outside your
+    planned range, a concentrated position stops earning fees and can end up holding only
+    the falling token. Fees covering impermanent loss on paper is not the same as profit.</p>`;
+}
+$("sim-run").addEventListener("click", runSimulator);
+$("search").addEventListener("input", renderPools);
+$("sort").addEventListener("change", renderPools);
+$("refresh").addEventListener("click", loadPools);
+loadPools();
+</script>
+</body>
+</html>
